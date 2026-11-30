@@ -1,0 +1,167 @@
+[
+  {
+    "question": "What is iteration?",
+    "answers": [
+      "Doing everything at once",
+      "Improving in rounds, one change at a time",
+      "Starting again from zero",
+      "Copying a friend"
+    ],
+    "correct": 1,
+    "time_limit": 20
+  },
+  {
+    "question": "Achieng changed her run-up, foot and aim at once, and scored. What's the problem?",
+    "answers": [
+      "Nothing, she scored",
+      "She used the wrong foot",
+      "She can't tell which change worked",
+      "Free kicks are too hard"
+    ],
+    "correct": 2,
+    "time_limit": 20
+  },
+  {
+    "question": "Which sharing setting do we use for our chatbot link?",
+    "answers": [
+      "Anyone with the link",
+      "Public",
+      "Only people you choose",
+      "Everyone on Google"
+    ],
+    "correct": 0,
+    "time_limit": 20
+  },
+  {
+    "question": "What is decomposition?",
+    "answers": [
+      "Throwing a problem away",
+      "Breaking a big problem into smaller pieces",
+      "Solving everything at once",
+      "Asking AI to do it"
+    ],
+    "correct": 1,
+    "time_limit": 20
+  },
+  {
+    "question": "Which problem passes the two-week test?",
+    "answers": [
+      "Fix Nairobi traffic",
+      "End all queues in Kenya",
+      "Books for every school in Kenya",
+      "Help our class know when the library opens"
+    ],
+    "correct": 3,
+    "time_limit": 20
+  },
+  {
+    "question": "Which problem is safe to put on the class wall?",
+    "answers": [
+      "Class library books go missing",
+      "Wekesa always loses books",
+      "A private family matter",
+      "A classmate's phone number"
+    ],
+    "correct": 0,
+    "time_limit": 20
+  },
+  {
+    "question": "Pattern recognition helps us...",
+    "answers": [
+      "Draw nicer pictures",
+      "Group things that are alike",
+      "Type faster",
+      "Remember passwords"
+    ],
+    "correct": 1,
+    "time_limit": 20
+  },
+  {
+    "question": "Abstraction means...",
+    "answers": [
+      "Adding every detail",
+      "Ignoring details that don't matter right now",
+      "Making it abstract art",
+      "Asking more people"
+    ],
+    "correct": 1,
+    "time_limit": 20
+  },
+  {
+    "question": "Which interview question is open?",
+    "answers": [
+      "Do you like the canteen?",
+      "Is the queue long?",
+      "Tell me about the last time you queued",
+      "Would you use our app?"
+    ],
+    "correct": 2,
+    "time_limit": 20
+  },
+  {
+    "question": "Which one is evidence?",
+    "answers": [
+      "We think students hate queues",
+      "Queues are probably bad",
+      "Everyone knows it's a problem",
+      "2 of the 3 people we asked missed lunch last week"
+    ],
+    "correct": 3,
+    "time_limit": 20
+  },
+  {
+    "question": "Njeri pays for tokens but skips typing the token into the meter. What happens?",
+    "answers": [
+      "The lights stay off",
+      "It works anyway",
+      "M-Pesa refunds her",
+      "The meter types it in"
+    ],
+    "correct": 0,
+    "time_limit": 20
+  },
+  {
+    "question": "A good user flow step has...",
+    "answers": [
+      "Three actions at once",
+      "One action, starting with a doing word",
+      "No words at all",
+      "The whole app in it"
+    ],
+    "correct": 1,
+    "time_limit": 20
+  },
+  {
+    "question": "What is a prototype?",
+    "answers": [
+      "The final app",
+      "A pretend version that looks real enough to test",
+      "A broken app",
+      "A list of ideas"
+    ],
+    "correct": 1,
+    "time_limit": 20
+  },
+  {
+    "question": "During a test, the tester gets stuck. What do you do?",
+    "answers": [
+      "Point at the right button",
+      "Explain how it works",
+      "Watch in silence and write down where",
+      "End the test"
+    ],
+    "correct": 2,
+    "time_limit": 20
+  },
+  {
+    "question": "The user can finish the main job without a feature. That feature is...",
+    "answers": [
+      "A must-have",
+      "A nice-to-have for Later",
+      "A bug",
+      "Deleted forever"
+    ],
+    "correct": 1,
+    "time_limit": 20
+  }
+]

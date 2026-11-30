@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0F1B2D">
+  <meta name="robots" content="noindex">
+  <title>Mctaba Blitz · Host</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230F1B2D'/%3E%3Cpath d='M13.5 2.500 5 13.500h5.500L9 21.500l10-12h-5.800z' fill='%23F26522'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="host">
+  <header class="h-top">
+    <span class="brand" id="brand"></span>
+    <span class="h-join" id="joinline" hidden></span>
+    <span class="spacer"></span>
+    <button class="ghost" id="playersBtn" hidden></button>
+    <button class="ghost" id="muteBtn" aria-pressed="false"></button>
+    <button class="ghost" id="fullBtn">⛶ Full screen</button>
+    <button class="ghost danger" id="endBtn" hidden>End game</button>
+  </header>
+  <main class="h-main" id="app"></main>
+  <noscript>Mctaba Blitz needs JavaScript switched on.</noscript>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/shared.js"></script>
+  <script src="/js/quiz.js"></script>
+  <script src="/js/host.js"></script>
+</body>
+</html>

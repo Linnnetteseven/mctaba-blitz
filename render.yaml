@@ -1,0 +1,9 @@
+# One-click free deploy on Render: New > Blueprint, then pick this repository.
+services:
+  - type: web
+    name: mctaba-blitz
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz

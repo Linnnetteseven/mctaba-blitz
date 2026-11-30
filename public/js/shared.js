@@ -270,12 +270,14 @@
       }
       if (this.ctx.state === 'suspended') this.ctx.resume();
       if (this.track && !this.clock) this.startClock();
+      if (this.wanted && !this.fileBroken) this.playFile();
     },
     musicLevel: function () { return this.muted || this.musicOff ? 0 : 0.5; },
     setMuted: function (m) { this.muted = m; store.set('muted', m); this.applyLevels(); },
     setMusicOff: function (off) { this.musicOff = off; store.set('musicOff', off); this.applyLevels(); },
     applyLevels: function () {
       if (this.musicOut) this.musicOut.gain.setTargetAtTime(this.musicLevel(), this.ctx.currentTime, 0.05);
+      if (this.wanted && !this.fileBroken) this.playFile();
     },
 
     // ----- building blocks -----
@@ -390,15 +392,50 @@
         melType: 'sine', melVol: 0.08, bassVol: 0.1
       }
     },
+    // The background music is a recorded track (public/audio). It plays through a
+    // normal audio element, which phones handle better than generated sound. If the
+    // file cannot be loaded, the two built-in loops above are used instead.
+    musicFile: '/audio/game-music.mp3',
+    player: null,
+    fileBroken: false,
+    wanted: null,
     music: function (name) {
       if (!this.enabled) return;
+      this.wanted = name || null;
+      this.hurry(false);
+      if (this.fileBroken) return this.loopMusic(this.wanted);
+      if (!this.wanted) { if (this.player) this.player.pause(); return; }
+      this.playFile();
+    },
+    playFile: function () {
+      var self = this;
+      if (this.muted || this.musicOff) { if (this.player) this.player.pause(); return; }
+      if (!this.player) {
+        this.player = new Audio(this.musicFile);
+        this.player.loop = true;
+        this.player.preload = 'auto';
+        try { this.player.volume = 0.45; } catch (e) { /* iPhones fix the volume */ }
+        this.player.addEventListener('error', function () {
+          self.fileBroken = true;
+          self.loopMusic(self.wanted);
+        });
+      }
+      if (this.player.paused) {
+        // Browsers refuse to start sound before the first tap. unlock() tries again then.
+        var started = this.player.play();
+        if (started && started.catch) started.catch(function () {});
+      }
+    },
+    hurry: function (on) {
+      this.urgent = !!on;
+      if (this.player) { try { this.player.playbackRate = on ? 1.12 : 1; } catch (e) { /* not supported */ } }
+    },
+    loopMusic: function (name) {
       name = name || null;
       if (this.track !== name) { this.track = name; this.stepIndex = 0; this.nextTime = 0; }
-      this.urgent = false;
       if (!name) return this.stopClock();
       if (this.ctx && !this.clock) this.startClock();
     },
-    hurry: function (on) { this.urgent = !!on; },
     startClock: function () {
       var self = this;
       this.stopClock();
@@ -426,6 +463,18 @@
       }
     }
   };
+
+  // Sound may only start from a tap, click or key press. iPhones do not count
+  // "pointer down", so several kinds of touch are listened for.
+  ['pointerdown', 'touchend', 'mousedown', 'click', 'keydown'].forEach(function (type) {
+    document.addEventListener(type, function () { Sound.unlock(); }, { capture: true, passive: true });
+  });
+  // Stop the music when the page is hidden (phone locked, tab switched).
+  document.addEventListener('visibilitychange', function () {
+    if (!Sound.player) return;
+    if (document.hidden) Sound.player.pause();
+    else if (Sound.wanted && !Sound.fileBroken) Sound.playFile();
+  });
 
   // ---------- confetti ----------
 

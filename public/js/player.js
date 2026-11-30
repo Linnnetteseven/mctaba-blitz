@@ -11,6 +11,7 @@
   var Sound = MB.Sound;
   var soundBtn = document.getElementById('soundBtn');
   Sound.enabled = true;
+  Sound.musicFile = '/audio/game-music-small.mp3'; // a lighter copy, kinder to mobile data
   function paintSound() {
     soundBtn.innerHTML = icon0(Sound.muted ? 'mute' : 'sound');
     soundBtn.setAttribute('aria-label', Sound.muted ? 'Sound is off. Turn sound on' : 'Sound is on. Turn sound off');
@@ -57,6 +58,7 @@
     store.remove('player');
     setMe(null);
     cancelAnimationFrame(raf);
+    Sound.music(null);
   }
   function fail(node, text) {
     Sound.oops();
@@ -199,6 +201,7 @@
     if (!bar || !state || state.phase !== 'question') return;
     var total = state.question.timeLimit * 1000;
     var left = Math.max(0, deadline - Date.now());
+    if ((left <= 5000 && left > 0) !== Sound.urgent) Sound.hurry(left <= 5000 && left > 0);
     bar.style.transform = 'scaleX(' + (left / total).toFixed(4) + ')';
     bar.parentNode.classList.toggle('hurry', left <= 5000);
     if (left > 0) raf = requestAnimationFrame(tick);
@@ -324,6 +327,7 @@
     if (s.remainingMs != null) deadline = Date.now() + s.remainingMs;
     var answered = s.answered !== null && s.answered !== undefined;
     var key = keyOf(s);
+    Sound.music(s.phase === 'podium' ? null : 'lobby');
     if (key === viewKey) { if (s.phase === 'question') tick(); return; }
     viewKey = key;
     cancelAnimationFrame(raf);

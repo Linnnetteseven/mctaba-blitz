@@ -230,17 +230,18 @@ Good to know:
   refused. The filter is a simple word list in `lib/nicknames.js`; add your own
   words there. The join screen reminds players to use their maker name, never
   their real name.
-- **Sound and music.** Everything is generated in the browser, so there are no
-  audio files and nothing copied. The host screen plays background music (a
-  relaxed loop in the lobby and on the scoreboard, a ticking loop during
-  questions that speeds up in the last 5 seconds) plus sound effects. Use the
-  **Music** and **Sound** buttons at the top to switch either off. To let
-  students hear it on Meet, share the browser **tab** with audio rather than
-  the whole screen.
-- **Phone sounds.** Phones play a few short effects (answer locked in, right,
-  wrong, final place) and no music. Each player can mute them with the speaker
-  button at the top of their screen. If a class gets noisy, ask everyone to tap
-  it once.
+- **Sound and music.** The background music is the track in `public/audio/`
+  (`game-music.mp3` for the host screen and a smaller `game-music-small.mp3`
+  for phones). To change the music, replace those two files and keep the names.
+  It plays in the lobby, during questions (a little faster in the last 5
+  seconds) and on the scoreboard. Sound effects are generated in the browser.
+  Use the **Music** and **Sound** buttons at the top of the host screen to
+  switch either off. To let students hear the host on Meet, share the browser
+  **tab** with audio rather than the whole screen.
+- **Phone sounds.** Phones play the same music plus a few short effects (answer
+  locked in, right, wrong, final place). Sound starts after the player's first
+  tap, which is a rule phone browsers set. Each player can switch it all off
+  with the speaker button at the top of their screen.
 
 ## 5. Test it
 

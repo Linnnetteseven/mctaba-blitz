@@ -1,0 +1,122 @@
+[
+  {
+    "question": "What is a group of flamingos called?",
+    "answers": [
+      "A flamboyance",
+      "A pinkness",
+      "A wobble",
+      "A choir"
+    ],
+    "correct": 0,
+    "time_limit": 20,
+    "image": "/samples/memes/squad.gif"
+  },
+  {
+    "question": "How far can an owl turn its head?",
+    "answers": [
+      "A quarter of the way round",
+      "Halfway round",
+      "Three quarters of the way round",
+      "All the way round, twice"
+    ],
+    "correct": 2,
+    "time_limit": 20,
+    "image": "/samples/memes/i-see-you.gif"
+  },
+  {
+    "question": "What colour is a giraffe's tongue?",
+    "answers": [
+      "Bright pink",
+      "Dark purple-blue",
+      "Green",
+      "Orange with spots"
+    ],
+    "correct": 1,
+    "time_limit": 20,
+    "image": "/samples/memes/bleh.gif"
+  },
+  {
+    "question": "Which of these animals cannot jump?",
+    "answers": [
+      "A kangaroo",
+      "A frog",
+      "A goat",
+      "An elephant"
+    ],
+    "correct": 3,
+    "time_limit": 15,
+    "image": "/samples/memes/jump.gif"
+  },
+  {
+    "question": "Which animal can live for more than 150 years?",
+    "answers": [
+      "A giant tortoise",
+      "A lion",
+      "A house cat",
+      "A chicken"
+    ],
+    "correct": 0,
+    "time_limit": 20,
+    "double": true,
+    "image": "/samples/memes/candles.png"
+  },
+  {
+    "question": "What does a hedgehog do when it is scared?",
+    "answers": [
+      "Sings loudly",
+      "Rolls into a spiky ball",
+      "Climbs a tree",
+      "Pretends to be a rock star"
+    ],
+    "correct": 1,
+    "time_limit": 15,
+    "image": "/samples/memes/nope.gif"
+  },
+  {
+    "question": "True or false: no two zebras have exactly the same stripes.",
+    "answers": [
+      "True",
+      "False"
+    ],
+    "correct": 0,
+    "time_limit": 10,
+    "image": "/samples/memes/spot-the-difference.png"
+  },
+  {
+    "question": "To a scientist, which of these is a berry?",
+    "answers": [
+      "A strawberry",
+      "A raspberry",
+      "A banana",
+      "A blackberry"
+    ],
+    "correct": 2,
+    "time_limit": 20,
+    "image": "/samples/memes/wait-what.gif"
+  },
+  {
+    "question": "Which bird is famous for copying what people say?",
+    "answers": [
+      "A flamingo",
+      "A penguin",
+      "An ostrich",
+      "A parrot"
+    ],
+    "correct": 3,
+    "time_limit": 15,
+    "image": "/samples/memes/hello-hello.gif"
+  },
+  {
+    "question": "How many hearts does an octopus have?",
+    "answers": [
+      "1",
+      "2",
+      "3",
+      "8"
+    ],
+    "correct": 2,
+    "time_limit": 20,
+    "double": true,
+    "image": "/samples/memes/so-much-love.gif"
+  }
+]

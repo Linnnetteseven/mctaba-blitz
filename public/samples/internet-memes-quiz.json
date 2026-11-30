@@ -1,0 +1,136 @@
+[
+  {
+    "question": "A funny picture or video that spreads fast online is called a...",
+    "answers": [
+      "Meme",
+      "Memo",
+      "Menu",
+      "Movie"
+    ],
+    "correct": 0,
+    "time_limit": 15,
+    "image": "/samples/memes/squad.gif"
+  },
+  {
+    "question": "This is Kabosu, the dog behind the famous \"Doge\" meme. What breed was she?",
+    "answers": [
+      "Poodle",
+      "Shiba Inu",
+      "Pug",
+      "Chihuahua"
+    ],
+    "correct": 1,
+    "time_limit": 20,
+    "image": "/samples/memes/internet/doge.jpg"
+  },
+  {
+    "question": "Why did Grumpy Cat become famous all over the world?",
+    "answers": [
+      "She could play the piano",
+      "She flew in a rocket",
+      "She always looked annoyed",
+      "She ate a whole lasagne"
+    ],
+    "correct": 2,
+    "time_limit": 20,
+    "image": "/samples/memes/internet/grumpy.jpg"
+  },
+  {
+    "question": "A friend tricks you into opening a link and this singer starts singing. You have been...",
+    "answers": [
+      "Songbombed",
+      "Linkjacked",
+      "Astleyed",
+      "Rickrolled"
+    ],
+    "correct": 3,
+    "time_limit": 20,
+    "image": "/samples/memes/internet/rick.jpg"
+  },
+  {
+    "question": "In this famous two-panel meme, first made with the rapper Drake, what does the top picture mean?",
+    "answers": [
+      "\"Yes please!\"",
+      "\"No thanks\"",
+      "\"I am sleepy\"",
+      "\"Call me later\""
+    ],
+    "correct": 1,
+    "time_limit": 20,
+    "image": "/samples/memes/no-yes.png"
+  },
+  {
+    "question": "Moo Deng became an internet superstar in 2024. What kind of animal is she?",
+    "answers": [
+      "A piglet",
+      "A baby seal",
+      "A pygmy hippo",
+      "A capybara"
+    ],
+    "correct": 2,
+    "time_limit": 20,
+    "double": true,
+    "image": "/samples/memes/internet/moodeng.jpg"
+  },
+  {
+    "question": "Which smiley animal is called \"the happiest animal in the world\"?",
+    "answers": [
+      "The quokka",
+      "The koala",
+      "The meerkat",
+      "The sloth"
+    ],
+    "correct": 0,
+    "time_limit": 20,
+    "image": "/samples/memes/internet/quokka.jpg"
+  },
+  {
+    "question": "The capybara is the internet's most chilled-out animal. It is the world's largest...",
+    "answers": [
+      "Rabbit",
+      "Rodent",
+      "Pig",
+      "Otter"
+    ],
+    "correct": 1,
+    "time_limit": 20,
+    "image": "/samples/memes/internet/capybara.jpg"
+  },
+  {
+    "question": "In a text message, what does LOL mean?",
+    "answers": [
+      "Lots of luck",
+      "Laugh out loud",
+      "Look over left",
+      "Lunch on lap"
+    ],
+    "correct": 1,
+    "time_limit": 15,
+    "image": "/samples/memes/hello-hello.gif"
+  },
+  {
+    "question": "If someone online says something is \"sus\", they mean it is...",
+    "answers": [
+      "Suspicious",
+      "Super",
+      "Sunny",
+      "Surprising"
+    ],
+    "correct": 0,
+    "time_limit": 15,
+    "image": "/samples/memes/i-see-you.gif"
+  },
+  {
+    "question": "What does GIF stand for?",
+    "answers": [
+      "Great Internet Fun",
+      "Giant Image File",
+      "Graphics Interchange Format",
+      "Go In Fast"
+    ],
+    "correct": 2,
+    "time_limit": 20,
+    "double": true,
+    "image": "/samples/memes/wait-what.gif"
+  }
+]

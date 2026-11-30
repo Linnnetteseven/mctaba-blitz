@@ -107,6 +107,8 @@ in your browser, and you can download it as JSON.
 Ready-made files are in `public/samples/` (also downloadable from the host
 screen):
 
+- `internet-memes-quiz.csv` and `.json`: questions about famous internet memes (Doge, Grumpy Cat, Rickrolling, Moo Deng, the Drake two-panel meme and more). The photos are freely licensed ones from Wikimedia Commons, credited in `public/samples/memes/internet/CREDITS.md`. Famous meme images that are someone's copyrighted photo or video still are not included; the Drake-style picture is our own drawing of that layout.
+- `meme-quiz.csv` and `.json`: 10 fun animal questions, each with an original meme or animated GIF (in `public/samples/memes/`)
 - `general-knowledge-quiz.csv` and `.json`: 10 fun general knowledge questions, with pictures and two double-points questions
 - `mctaba-blitz-questions.csv` and `.json`: the 15 bootcamp questions (Days 15 to 21)
 - `mctaba-blitz-template.csv`: a blank template
@@ -228,9 +230,17 @@ Good to know:
   refused. The filter is a simple word list in `lib/nicknames.js`; add your own
   words there. The join screen reminds players to use their maker name, never
   their real name.
-- **Sound** effects are generated in the browser on the host screen only. Use
-  the 🔊 button to mute them. To let students hear them on Meet, share the
-  browser **tab** with audio rather than the whole screen.
+- **Sound and music.** Everything is generated in the browser, so there are no
+  audio files and nothing copied. The host screen plays background music (a
+  relaxed loop in the lobby and on the scoreboard, a ticking loop during
+  questions that speeds up in the last 5 seconds) plus sound effects. Use the
+  **Music** and **Sound** buttons at the top to switch either off. To let
+  students hear it on Meet, share the browser **tab** with audio rather than
+  the whole screen.
+- **Phone sounds.** Phones play a few short effects (answer locked in, right,
+  wrong, final place) and no music. Each player can mute them with the speaker
+  button at the top of their screen. If a class gets noisy, ask everyone to tap
+  it once.
 
 ## 5. Test it
 

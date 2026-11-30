@@ -8,6 +8,7 @@
   var joinLine = document.getElementById('joinline');
   var playersBtn = document.getElementById('playersBtn');
   var muteBtn = document.getElementById('muteBtn');
+  var musicBtn = document.getElementById('musicBtn');
   var fullBtn = document.getElementById('fullBtn');
   var endBtn = document.getElementById('endBtn');
   document.getElementById('brand').innerHTML = MB.BOLT + ' <span class="brand-first">Mctaba </span><b>Blitz</b>';
@@ -52,7 +53,7 @@
   function clearTimers() { timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf); }
   function send(event, data, done) {
     socket.emit(event, data || {}, function (res) {
-      if (res && res.error) toast(res.error, 'bad');
+      if (res && res.error) { Sound.oops(); toast(res.error, 'bad'); }
       if (done) done(res || {});
     });
   }
@@ -232,6 +233,7 @@
         Pics.keepOnly(usedPictures().concat(waitingNames().map(Pics.findByName).filter(Boolean)));
         saveQuiz();
         setupView();
+        Sound.done();
         toast('Loaded ' + plural(list.length, 'question', 'questions') + ' from ' + label + '.', 'good');
       });
     };
@@ -421,6 +423,7 @@
     viewKey = 'setup';
     state = null;
     clearTimers();
+    Sound.music(null);
     joinLine.hidden = playersBtn.hidden = endBtn.hidden = true;
 
     var fileInput = el('input', { type: 'file', multiple: true, accept: '.csv,.json,.txt,text/csv,application/json,image/png,image/jpeg,image/gif,image/webp', hidden: true,
@@ -448,6 +451,8 @@
     var samples = el('div', { class: 'sample-box' },
       el('div', { class: 'group' },
         el('span', { class: 'small' }, 'Try a sample:'),
+        el('button', { class: 'ghost', onclick: function () { loadSample('internet-memes-quiz.csv', 'the internet memes quiz'); } }, 'Internet memes (11)'),
+        el('button', { class: 'ghost', onclick: function () { loadSample('meme-quiz.csv', 'the animal memes quiz'); } }, 'Animal memes and GIFs (10)'),
         el('button', { class: 'ghost', onclick: function () { loadSample('general-knowledge-quiz.csv', 'the general knowledge quiz'); } }, 'General knowledge (10)'),
         el('button', { class: 'ghost', onclick: function () { loadSample('mctaba-blitz-questions.csv', 'the bootcamp quiz'); } }, 'Bootcamp Days 15 to 21 (15)')),
       el('div', { class: 'group' },
@@ -643,7 +648,7 @@
 
   function kick(p) {
     ask({ title: 'Remove ' + p.nickname + '?', text: 'They leave the game and that nickname cannot rejoin it.', yes: 'Remove', danger: true }).then(function (ok) {
-      if (ok) send('host:kick', { playerId: p.id }, function (res) { if (res.ok) toast(p.nickname + ' was removed.', 'info'); });
+      if (ok) send('host:kick', { playerId: p.id }, function (res) { if (res.ok) { Sound.leave(); toast(p.nickname + ' was removed.', 'info'); } });
     });
   }
 
@@ -717,6 +722,7 @@
       num.textContent = String(second);
       var hurry = second <= 5 && second > 0;
       document.getElementById('ring').classList.toggle('hurry', hurry);
+      Sound.hurry(hurry);
       if (hurry) {
         // One small beat per second in the last five seconds.
         num.classList.remove('beat');
@@ -749,7 +755,7 @@
         el('span', { class: 'small', text: gotIt + ' of ' + s.players.length + ' got it right' }),
         el('button', { class: 'btn big', onclick: function () { send('host:next'); } },
           last ? 'Show the podium' : 'Scoreboard', el('span', { class: 'ico-wrap', html: icon(last ? 'trophy' : 'right') })))));
-    Sound.reveal();
+    later(function () { Sound.reveal(); Sound.rise(); }, 700);
   }
 
   function scoreboardView(s) {
@@ -778,6 +784,8 @@
     }, 450);
     later(function () {
       var start = Date.now();
+      if (items.some(function (it) { return it.r.rank !== it.r.prevRank; })) Sound.whoosh();
+      Sound.count();
       items.forEach(function (it) {
         var to = it.r.rank <= 5 ? it.r.rank - 1 : 5;
         it.node.style.transform = 'translateY(' + to * ROW + 'em)';
@@ -829,6 +837,7 @@
         el('button', { class: 'btn big', onclick: function () { showResults = true; viewKey = ''; render(state); } }, 'See the results', el('span', { class: 'ico-wrap', html: icon('right') }))));
       after.appendChild(el('h2', {}, 'Everyone who played'));
       after.appendChild(rankingEl(players));
+      Sound.music('lobby');
     }
     if (s.podiumElapsedMs > 9000) return finish();
 
@@ -890,6 +899,7 @@
               if (!r.ok) return;
               var day = new Date().toISOString().slice(0, 10);
               download('mctaba-blitz-results-' + day + '.csv', String.fromCharCode(0xFEFF) + r.csv, 'text/csv;charset=utf-8');
+              Sound.done();
               toast('Results saved to your downloads.', 'good');
             });
           } }, ic('download', 'Download results CSV')))),
@@ -922,9 +932,16 @@
       if (s.phase === 'question') { answersUpdate(s.answersIn, s.players.length); tick(); }
       return;
     }
+    var before = viewKey.split(':')[0];
     viewKey = key;
     clearTimers();
     window.scrollTo(0, 0);
+    if (before === 'lobby' && s.phase === 'getready') Sound.go();
+    if (before === 'question' && s.phase === 'reveal') {
+      if (Date.now() >= deadline - 400) Sound.timeUp(); else Sound.allIn();
+    }
+    Sound.music(s.phase === 'getready' || s.phase === 'question' ? 'think'
+      : s.phase === 'lobby' || s.phase === 'scoreboard' || (s.phase === 'podium' && (showResults || s.podiumElapsedMs > 9000)) ? 'lobby' : null);
     if (s.phase === 'lobby') lobbyView(s);
     else if (s.phase === 'getready') getReadyView(s);
     else if (s.phase === 'question') questionView(s);
@@ -963,9 +980,19 @@
     muteBtn.appendChild(el('span', { class: 'lbl', text: Sound.muted ? 'Sound off' : 'Sound on' }));
     muteBtn.title = Sound.muted ? 'Sound is off' : 'Sound is on';
     muteBtn.setAttribute('aria-pressed', String(Sound.muted));
+    musicBtn.innerHTML = icon(Sound.musicOff ? 'musicOff' : 'music');
+    musicBtn.appendChild(el('span', { class: 'lbl', text: Sound.musicOff ? 'Music off' : 'Music on' }));
+    musicBtn.title = Sound.musicOff ? 'Background music is off' : 'Background music is on';
+    musicBtn.setAttribute('aria-pressed', String(Sound.musicOff));
+    musicBtn.disabled = Sound.muted;
   }
   muteBtn.addEventListener('click', function () { Sound.setMuted(!Sound.muted); paintMute(); if (!Sound.muted) Sound.join(); });
+  musicBtn.addEventListener('click', function () { Sound.unlock(); Sound.setMusicOff(!Sound.musicOff); paintMute(); });
   paintMute();
+  // A soft click on every button, so the screen feels alive.
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('button, a.ghost')) Sound.click();
+  }, true);
   fullBtn.addEventListener('click', function () {
     if (document.fullscreenElement) document.exitFullscreen();
     else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});

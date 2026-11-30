@@ -239,47 +239,191 @@
 
   var Sound = {
     ctx: null,
+    sfxOut: null,
+    musicOut: null,
+    noiseBuf: null,
     muted: store.get('muted') === true,
-    enabled: false, // only the host screen switches sound on
+    musicOff: store.get('musicOff') === true,
+    enabled: false, // each screen switches sound on for itself
+    track: null,
+    urgent: false,
+    stepIndex: 0,
+    nextTime: 0,
+    clock: null,
+
+    // Browsers only allow sound after a tap or click, so this runs on the first one.
     unlock: function () {
-      if (!this.enabled || this.ctx) return;
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) this.ctx = new AC();
-    },
-    setMuted: function (m) { this.muted = m; store.set('muted', m); },
-    tone: function (freq, start, dur, type, vol) {
-      if (!this.enabled || this.muted) return;
-      this.unlock();
-      if (!this.ctx) return;
+      if (!this.enabled) return;
+      if (!this.ctx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+        this.sfxOut = this.ctx.createGain();
+        this.sfxOut.connect(this.ctx.destination);
+        this.musicOut = this.ctx.createGain();
+        this.musicOut.gain.value = this.musicLevel();
+        this.musicOut.connect(this.ctx.destination);
+        var len = this.ctx.sampleRate;
+        this.noiseBuf = this.ctx.createBuffer(1, len, len);
+        var data = this.noiseBuf.getChannelData(0);
+        for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      }
       if (this.ctx.state === 'suspended') this.ctx.resume();
-      var t = this.ctx.currentTime + (start || 0);
+      if (this.track && !this.clock) this.startClock();
+    },
+    musicLevel: function () { return this.muted || this.musicOff ? 0 : 0.5; },
+    setMuted: function (m) { this.muted = m; store.set('muted', m); this.applyLevels(); },
+    setMusicOff: function (off) { this.musicOff = off; store.set('musicOff', off); this.applyLevels(); },
+    applyLevels: function () {
+      if (this.musicOut) this.musicOut.gain.setTargetAtTime(this.musicLevel(), this.ctx.currentTime, 0.05);
+    },
+
+    // ----- building blocks -----
+    ready: function (music) {
+      if (!this.enabled || this.muted || (music && this.musicOff)) return false;
+      if (!music) this.unlock();
+      return !!this.ctx && this.ctx.state === 'running';
+    },
+    // One note. `at` is an exact audio-clock time (music) or a delay from now (effects).
+    note: function (out, freq, at, dur, type, vol, slideTo) {
       var osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
       osc.type = type || 'sine';
-      osc.frequency.setValueAtTime(freq, t);
-      gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      osc.connect(gain).connect(this.ctx.destination);
-      osc.start(t);
-      osc.stop(t + dur + 0.05);
+      osc.frequency.setValueAtTime(freq, at);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, at + dur);
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(vol, at + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      osc.connect(gain).connect(out);
+      osc.start(at);
+      osc.stop(at + dur + 0.05);
+    },
+    hiss: function (out, at, dur, vol, cutoff, kind) {
+      var src = this.ctx.createBufferSource(), filter = this.ctx.createBiquadFilter(), gain = this.ctx.createGain();
+      src.buffer = this.noiseBuf;
+      filter.type = kind || 'highpass';
+      filter.frequency.value = cutoff;
+      gain.gain.setValueAtTime(vol, at);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      src.connect(filter).connect(gain).connect(out);
+      src.start(at, Math.random() * 0.5);
+      src.stop(at + dur + 0.02);
+    },
+    tone: function (freq, start, dur, type, vol, slideTo) {
+      if (!this.ready()) return;
+      this.note(this.sfxOut, freq, this.ctx.currentTime + (start || 0), dur, type, vol || 0.12, slideTo);
     },
     notes: function (list, step, dur, type, vol) {
       for (var i = 0; i < list.length; i++) if (list[i]) this.tone(list[i], i * step, dur, type, vol);
     },
+    burst: function (start, dur, vol, cutoff, kind) {
+      if (!this.ready()) return;
+      this.hiss(this.sfxOut, this.ctx.currentTime + (start || 0), dur, vol, cutoff, kind);
+    },
+
+    // ----- sound effects -----
+    click: function () { this.tone(880, 0, 0.04, 'triangle', 0.05); },
     join: function () { this.notes([587, 880], 0.07, 0.16, 'triangle', 0.1); },
-    go: function () { this.notes([392, 523, 659, 784], 0.09, 0.2, 'triangle', 0.12); },
+    leave: function () { this.tone(330, 0, 0.18, 'triangle', 0.09, 165); },
+    go: function () { this.notes([392, 523, 659, 784, 1047], 0.08, 0.22, 'triangle', 0.12); this.burst(0.3, 0.35, 0.05, 5000); },
     question: function () { this.notes([330, 440, 554], 0.1, 0.22, 'sine', 0.1); },
+    double: function () { this.notes([523, 784, 1047, 1568], 0.07, 0.3, 'triangle', 0.11); this.burst(0.2, 0.4, 0.04, 7000); },
     tick: function (last) { this.tone(last ? 990 : 660, 0, 0.09, 'square', 0.05); },
     answer: function () { this.tone(520, 0, 0.06, 'sine', 0.04); },
-    timeUp: function () { this.notes([440, 330, 220], 0.12, 0.3, 'sawtooth', 0.07); },
+    lock: function () { this.tone(440, 0, 0.07, 'triangle', 0.1); this.tone(660, 0.06, 0.1, 'triangle', 0.1); },
+    allIn: function () { this.notes([784, 1047, 1319], 0.06, 0.18, 'sine', 0.1); },
+    timeUp: function () { this.notes([440, 330, 220], 0.12, 0.3, 'sawtooth', 0.06); this.burst(0, 0.25, 0.04, 800, 'lowpass'); },
     reveal: function () { this.notes([523, 659, 784, 1047], 0.08, 0.35, 'triangle', 0.11); },
-    double: function () { this.notes([523, 784, 1047, 1568], 0.07, 0.3, 'triangle', 0.11); },
+    rise: function () { this.tone(220, 0, 0.6, 'sine', 0.07, 660); },
+    correct: function () { this.notes([659, 784, 1047, 1319], 0.07, 0.25, 'triangle', 0.12); },
+    wrong: function () { this.tone(220, 0, 0.3, 'sawtooth', 0.07, 110); this.tone(233, 0.02, 0.3, 'square', 0.03, 116); },
     board: function () { this.notes([392, 494, 587], 0.08, 0.25, 'sine', 0.1); },
-    drum: function () { for (var i = 0; i < 10; i++) this.tone(110 + (i % 2) * 20, i * 0.09, 0.08, 'triangle', 0.09); },
-    step: function (n) { this.notes([[392, 523], [440, 587], [523, 659]][n] || [], 0.12, 0.4, 'triangle', 0.12); },
+    whoosh: function () { this.burst(0, 0.5, 0.07, 1200, 'bandpass'); this.tone(300, 0, 0.45, 'sine', 0.04, 900); },
+    count: function () { for (var i = 0; i < 8; i++) this.tone(880 + i * 60, i * 0.09, 0.05, 'square', 0.025); },
+    oops: function () { this.tone(196, 0, 0.16, 'square', 0.06); this.tone(147, 0.14, 0.22, 'square', 0.06); },
+    done: function () { this.notes([784, 1175], 0.09, 0.2, 'sine', 0.09); },
+    drum: function () {
+      for (var i = 0; i < 12; i++) {
+        this.tone(120, i * 0.075, 0.07, 'triangle', 0.05 + i * 0.006, 70);
+        this.burst(i * 0.075, 0.05, 0.02 + i * 0.003, 2500);
+      }
+    },
+    step: function (n) { this.notes([[392, 523], [440, 587], [523, 659]][n] || [], 0.12, 0.4, 'triangle', 0.12); this.tone(90, 0, 0.3, 'sine', 0.14, 45); },
     fanfare: function () {
       this.notes([523, 523, 523, 659, 784, 0, 659, 784, 1047], 0.13, 0.4, 'triangle', 0.13);
       this.notes([262, 0, 0, 330, 392, 0, 0, 392, 523], 0.13, 0.5, 'sine', 0.09);
+      this.cheer();
+    },
+    cheer: function () {
+      for (var i = 0; i < 24; i++) this.burst(0.9 + Math.random() * 2.2, 0.05 + Math.random() * 0.06, 0.03, 1500 + Math.random() * 3000, 'bandpass');
+      this.burst(0.9, 2.6, 0.035, 2500, 'bandpass');
+    },
+
+    // ----- background music: two short original loops, played by a tiny step sequencer -----
+    // Each bar is 16 steps. `chords` lists the bass note and the melody notes for each bar.
+    TRACKS: {
+      // Sunny and relaxed, for the lobby, scoreboard and results.
+      lobby: {
+        bpm: 104,
+        chords: [
+          { bass: 65.41, mel: [523.25, 659.25, 783.99, 659.25] },
+          { bass: 55.0, mel: [440.0, 523.25, 659.25, 523.25] },
+          { bass: 87.31, mel: [698.46, 880.0, 1046.5, 880.0] },
+          { bass: 98.0, mel: [783.99, 987.77, 1174.66, 987.77] }
+        ],
+        bassSteps: [0, 6, 8, 11, 14],
+        melSteps: [0, 2, 4, 6, 8, 10, 12, 14],
+        kick: [0, 8], snare: [4, 12], hat: [2, 6, 10, 14],
+        melType: 'triangle', melVol: 0.07, bassVol: 0.14
+      },
+      // Tick-tock thinking music while a question is open.
+      think: {
+        bpm: 118,
+        chords: [
+          { bass: 110.0, mel: [440.0, 523.25, 659.25, 523.25] },
+          { bass: 110.0, mel: [440.0, 587.33, 659.25, 880.0] },
+          { bass: 87.31, mel: [349.23, 440.0, 523.25, 440.0] },
+          { bass: 98.0, mel: [392.0, 493.88, 587.33, 783.99] }
+        ],
+        bassSteps: [0, 2, 4, 6, 8, 10, 12, 14],
+        melSteps: [0, 3, 6, 8, 11, 14],
+        kick: [0, 8], snare: [], hat: [0, 4, 8, 12],
+        melType: 'sine', melVol: 0.08, bassVol: 0.1
+      }
+    },
+    music: function (name) {
+      if (!this.enabled) return;
+      name = name || null;
+      if (this.track !== name) { this.track = name; this.stepIndex = 0; this.nextTime = 0; }
+      this.urgent = false;
+      if (!name) return this.stopClock();
+      if (this.ctx && !this.clock) this.startClock();
+    },
+    hurry: function (on) { this.urgent = !!on; },
+    startClock: function () {
+      var self = this;
+      this.stopClock();
+      this.clock = setInterval(function () { self.schedule(); }, 40);
+    },
+    stopClock: function () { clearInterval(this.clock); this.clock = null; },
+    schedule: function () {
+      var t = this.TRACKS[this.track];
+      if (!t || !this.ctx || this.ctx.state !== 'running') return;
+      var now = this.ctx.currentTime;
+      if (this.nextTime < now) this.nextTime = now + 0.05;
+      var stepLen = 60 / (t.bpm * (this.urgent ? 1.3 : 1)) / 4;
+      while (this.nextTime < now + 0.15) {
+        var step = this.stepIndex % 16;
+        var chord = t.chords[Math.floor(this.stepIndex / 16) % t.chords.length];
+        var at = this.nextTime, out = this.musicOut;
+        if (t.bassSteps.indexOf(step) !== -1) this.note(out, chord.bass, at, stepLen * 1.8, 'triangle', t.bassVol);
+        var m = t.melSteps.indexOf(step);
+        if (m !== -1) this.note(out, chord.mel[m % chord.mel.length], at, stepLen * 2.2, t.melType, t.melVol);
+        if (t.kick.indexOf(step) !== -1) this.note(out, 130, at, 0.16, 'sine', 0.22, 45);
+        if (t.snare.indexOf(step) !== -1) this.hiss(out, at, 0.09, 0.05, 1800, 'bandpass');
+        if (t.hat.indexOf(step) !== -1) this.hiss(out, at, 0.03, 0.03, 7000);
+        this.nextTime += stepLen;
+        this.stepIndex++;
+      }
     }
   };
 
@@ -353,6 +497,8 @@
     refresh: 'M20 12a8 8 0 1 1-2.300-5.600M20 4v5h-5',
     link: 'M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1',
     file: 'M6 3h8l4 4v14H6zM14 3v4h4',
+    music: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+    musicOff: 'M9 18V8M9 5l11-2v9M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM4 4l16 16',
     trophy: 'M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H4v1a3 3 0 0 0 4 3M16 6h4v1a3 3 0 0 1-4 3M12 13v4M8 20h8M9.500 17h5'
   };
   function icon(name) {

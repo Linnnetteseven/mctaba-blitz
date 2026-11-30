@@ -7,7 +7,19 @@
   var app = document.getElementById('app');
   var meChip = document.getElementById('me');
   var offline = document.getElementById('offline');
+  var icon0 = MB.icon;
+  var Sound = MB.Sound;
+  var soundBtn = document.getElementById('soundBtn');
+  Sound.enabled = true;
+  function paintSound() {
+    soundBtn.innerHTML = icon0(Sound.muted ? 'mute' : 'sound');
+    soundBtn.setAttribute('aria-label', Sound.muted ? 'Sound is off. Turn sound on' : 'Sound is on. Turn sound off');
+    soundBtn.setAttribute('aria-pressed', String(Sound.muted));
+  }
+  soundBtn.addEventListener('click', function () { Sound.setMuted(!Sound.muted); paintSound(); if (!Sound.muted) Sound.join(); });
+  document.addEventListener('pointerdown', function () { Sound.unlock(); }, { once: true });
   document.getElementById('brand').innerHTML = MB.BOLT + ' <span class="brand-first">Mctaba </span><b>Blitz</b>';
+  paintSound();
   offline.textContent = '';
   offline.appendChild(el('span', { class: 'spinner' }));
   offline.appendChild(document.createTextNode('Reconnecting...'));
@@ -47,6 +59,7 @@
     cancelAnimationFrame(raf);
   }
   function fail(node, text) {
+    Sound.oops();
     node.textContent = text;
     node.classList.remove('nudge');
     void node.offsetWidth;
@@ -155,6 +168,7 @@
   }
 
   function joined(res) {
+    if (!session) Sound.join();
     session = { pin: res.pin, playerId: res.playerId, token: res.token };
     store.set('player', session);
     render(res.state);
@@ -205,6 +219,7 @@
         onclick: function () {
           if (state.answered !== null && state.answered !== undefined) return;
           state.answered = i;
+          Sound.lock();
           lockedView(i);
           viewKey = keyOf(state);
           socket.emit('player:answer', { choice: i }, function (res) {
@@ -264,7 +279,9 @@
         el('h1', { class: 'p-title' }, 'Correct!'),
         pts, tags, rank));
       countUp(pts, r.points, '+', '');
+      Sound.correct();
     } else {
+      Sound.wrong();
       show(center(
         el('div', { class: 'badge ' + (r.answered ? 'bad' : 'late') + ' scale-in', html: icon(r.answered ? 'x' : 'clock') }),
         el('h1', { class: 'p-title', text: r.answered ? 'Not this time' : "Time's up!" }),
@@ -281,7 +298,7 @@
         el('p', { class: 'p-sub' }, 'Watch the big screen for the podium!')));
     }
     var f = s.final;
-    if (f.rank <= 3) MB.confetti(4500);
+    if (f.rank <= 3) { MB.confetti(4500); Sound.fanfare(); } else Sound.reveal();
     var pts = el('p', { class: 'points', text: '0 points' });
     show(center(
       MB.avatarEl(s.me.avatar, s.me.color, 'huge scale-in'),
@@ -326,6 +343,7 @@
           }
         }, 'Change my name or avatar')));
     } else if (s.phase === 'getready') {
+      if (s.question.double) Sound.double(); else Sound.question();
       show(center(
         el('span', { class: 'tag', text: 'Question ' + (s.qIndex + 1) + ' of ' + s.total }),
         s.question.double && el('span', { class: 'double-banner', style: 'font-size:1.5em' }, 'Double points!'),

@@ -68,6 +68,18 @@ function unitChecks() {
     for (const q of gk.filter((x) => x.image)) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', q.image)), q.image);
     assert.ok(!sanitizeQuestions(Quiz.toGame(gk)).error);
   });
+  check('both meme quizzes load in CSV and JSON, every picture file exists', () => {
+    for (const name of ['meme-quiz', 'internet-memes-quiz']) {
+      const memes = Quiz.parse(fs.readFileSync(path.join(samples, name + '.csv'), 'utf8'));
+      assert.ok(memes.length >= 10);
+      assert.deepStrictEqual(Quiz.toGame(memes), Quiz.toGame(Quiz.parse(fs.readFileSync(path.join(samples, name + '.json'), 'utf8'))));
+      for (const q of memes) {
+        assert.deepStrictEqual(Quiz.validate(q), { errors: [], warnings: [] });
+        assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', q.image)), q.image);
+      }
+      assert.ok(!sanitizeQuestions(Quiz.toGame(memes)).error);
+    }
+  });
   check('double and image columns are read; bad picture links are caught', () => {
     const rows = Quiz.parse('question,answer_a,answer_b,answer_c,answer_d,correct,time_limit,double,image\n' +
       'A?,1,2,,,A,10,yes,cat.gif\nB?,1,2,,,B,,,https://example.org/a.png\nC?,1,2,,,B,,no,\nD?,1,2,,,A,,,http://example.org/a.png');

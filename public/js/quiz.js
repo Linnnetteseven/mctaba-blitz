@@ -60,14 +60,29 @@
     return Number.isFinite(n) ? n : 20;
   }
 
+  function parseDouble(value) {
+    if (value === true || value === 2) return true;
+    return /^(yes|y|true|1|2|x|2x|x2|double)$/i.test(String(value == null ? '' : value).trim());
+  }
+
+  // A picture is an https link, a file that ships with the game (/samples/...),
+  // picture data inside a JSON file, or the name of a picture file the host
+  // uploads next to the CSV (kept as "file:name" until that file arrives).
+  function parseImage(value) {
+    var v = String(value == null ? '' : value).trim();
+    if (!v) return '';
+    if (/^(https?:\/\/|data:image\/|\/samples\/|local:|file:)/i.test(v)) return v;
+    return 'file:' + v.replace(/^.*[\\/]/, '');
+  }
+
   function blank() {
-    return { question: '', answers: ['', '', '', ''], correct: -1, time_limit: 20 };
+    return { question: '', answers: ['', '', '', ''], correct: -1, time_limit: 20, double: false, image: '' };
   }
 
   function fromCSV(text) {
     var rows = parseCSV(text);
     if (!rows.length) return [];
-    var cols = { question: 0, answer_a: 1, answer_b: 2, answer_c: 3, answer_d: 4, correct: 5, time_limit: 6 };
+    var cols = { question: 0, answer_a: 1, answer_b: 2, answer_c: 3, answer_d: 4, correct: 5, time_limit: 6, double: 7, image: 8 };
     var head = rows[0].map(function (h) { return h.toLowerCase().replace(/[\s-]+/g, '_'); });
     if (head.indexOf('question') !== -1) {
       Object.keys(cols).forEach(function (k) { cols[k] = head.indexOf(k); });
@@ -80,7 +95,9 @@
         question: get(r, 'question'),
         answers: answers,
         correct: parseCorrect(get(r, 'correct'), answers),
-        time_limit: parseTime(get(r, 'time_limit'))
+        time_limit: parseTime(get(r, 'time_limit')),
+        double: parseDouble(get(r, 'double')),
+        image: parseImage(get(r, 'image'))
       };
     });
   }
@@ -98,7 +115,9 @@
         question: String(item.question == null ? '' : item.question).trim(),
         answers: answers,
         correct: parseCorrect(item.correct, answers),
-        time_limit: parseTime(item.time_limit == null ? 20 : item.time_limit)
+        time_limit: parseTime(item.time_limit == null ? 20 : item.time_limit),
+        double: parseDouble(item.double) || item.points === 2,
+        image: parseImage(item.image)
       };
     });
   }
@@ -133,18 +152,26 @@
     if (q.correct < 0 || q.correct > 3) errors.push('No correct answer is chosen.');
     else if (!filled[q.correct]) errors.push('The correct answer (' + LETTERS[q.correct] + ') is empty.');
     if (!(q.time_limit >= 5 && q.time_limit <= 300)) errors.push('The time limit must be 5 to 300 seconds.');
+    var image = q.image || '';
+    if (/^http:\/\//i.test(image)) errors.push('The picture link must start with https://');
+    else if (image.indexOf('file:') === 0) {
+      warnings.push('The picture file "' + image.slice(5) + '" has not been added yet.');
+    }
     return { errors: errors, warnings: warnings };
   }
 
   // The plan's JSON format: answers without the empty slots.
   function toGame(list) {
     return list.map(function (q) {
-      return {
+      var out = {
         question: q.question.trim(),
         answers: q.answers.map(function (a) { return a.trim(); }).filter(Boolean),
         correct: q.correct,
         time_limit: Math.round(q.time_limit)
       };
+      if (q.double) out.double = true;
+      if (q.image) out.image = q.image;
+      return out;
     });
   }
 

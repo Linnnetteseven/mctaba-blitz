@@ -6,7 +6,7 @@ const os = require('os');
 const express = require('express');
 const { Server } = require('socket.io');
 const QRCode = require('qrcode');
-const { GameStore } = require('./lib/game');
+const { GameStore, LIMITS } = require('./lib/game');
 
 function createApp(opts = {}) {
   const app = express();
@@ -34,6 +34,47 @@ function createApp(opts = {}) {
     } catch (e) {
       res.status(400).end();
     }
+  });
+
+  // ----- question pictures -----
+  // The host screen uploads each picture after it opens a game. Pictures live
+  // in memory with that game and are gone when the game closes.
+
+  function sniffImage(buf) {
+    if (buf.length < 12) return null;
+    if (buf[0] === 0x89 && buf.toString('latin1', 1, 4) === 'PNG') return 'image/png';
+    if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+    if (buf.toString('latin1', 0, 4) === 'GIF8') return 'image/gif';
+    if (buf.toString('latin1', 0, 4) === 'RIFF' && buf.toString('latin1', 8, 12) === 'WEBP') return 'image/webp';
+    return null;
+  }
+
+  app.put('/api/games/:pin/images/:index',
+    express.raw({ type: () => true, limit: LIMITS.imageBytes }),
+    (req, res) => {
+      const game = store.get(req.params.pin);
+      if (!game || req.get('x-host-key') !== game.hostKey) return res.status(403).json({ error: 'That game is no longer running.' });
+      const type = Buffer.isBuffer(req.body) ? sniffImage(req.body) : null;
+      if (!type) return res.status(415).json({ error: 'Pictures must be PNG, JPG, GIF or WebP.' });
+      const result = game.addImage(Number(req.params.index), type, req.body);
+      res.status(result.error ? 400 : 200).json(result);
+    });
+
+  app.get('/img/:pin/:id', (req, res) => {
+    const game = store.get(req.params.pin);
+    const image = game && game.images.get(req.params.id);
+    if (!image) return res.status(404).end();
+    res.set({
+      'Content-Type': image.type,
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'",
+      'Cache-Control': 'private, max-age=3600'
+    }).send(image.data);
+  });
+
+  app.use((err, req, res, next) => {
+    if (err && err.type === 'entity.too.large') return res.status(413).json({ error: 'That picture is too big (4 MB at most).' });
+    next(err);
   });
 
   app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));

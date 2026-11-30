@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="A planet with wide rings">
+  <rect width="640" height="400" fill="#0B1220"/>
+  <g fill="#fff">
+    <circle cx="60" cy="50" r="2"/><circle cx="140" cy="320" r="1.5"/><circle cx="220" cy="80" r="1.2"/>
+    <circle cx="560" cy="60" r="2"/><circle cx="600" cy="300" r="1.6"/><circle cx="480" cy="350" r="1.2"/>
+    <circle cx="90" cy="210" r="1.2"/><circle cx="520" cy="170" r="1.4"/><circle cx="330" cy="40" r="1.6"/>
+  </g>
+  <g transform="rotate(-18 320 200)">
+    <ellipse cx="320" cy="200" rx="250" ry="62" fill="none" stroke="#C9A66B" stroke-width="26"/>
+    <ellipse cx="320" cy="200" rx="250" ry="62" fill="none" stroke="#E8D3A2" stroke-width="8"/>
+    <circle cx="320" cy="200" r="118" fill="#E3B866"/>
+    <path d="M204 176a118 118 0 0 1 232 0z" fill="#EDC97F"/>
+    <path d="M203 214h234a118 118 0 0 1-12 40H215a118 118 0 0 1-12-40z" fill="#D2A452"/>
+    <path d="M232 278h176a118 118 0 0 1-176 0z" fill="#C4954A"/>
+    <path d="M71 205a250 62 0 0 0 498 0" fill="none" stroke="#C9A66B" stroke-width="26"/>
+    <path d="M71 205a250 62 0 0 0 498 0" fill="none" stroke="#E8D3A2" stroke-width="8"/>
+  </g>
+</svg>

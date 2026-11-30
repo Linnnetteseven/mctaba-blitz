@@ -2,12 +2,15 @@
 (function () {
   'use strict';
 
-  var el = MB.el, store = MB.store;
+  var el = MB.el, store = MB.store, icon = MB.icon, toast = MB.toast;
   var socket = io();
   var app = document.getElementById('app');
   var meChip = document.getElementById('me');
   var offline = document.getElementById('offline');
   document.getElementById('brand').innerHTML = MB.BOLT + ' <span class="brand-first">Mctaba </span><b>Blitz</b>';
+  offline.textContent = '';
+  offline.appendChild(el('span', { class: 'spinner' }));
+  offline.appendChild(document.createTextNode('Reconnecting...'));
 
   var session = store.get('player'); // { pin, playerId, token }
   var state = null; // latest game state from the server
@@ -22,10 +25,11 @@
     window.scrollTo(0, 0);
   }
   function center() {
-    var box = el('div', { class: 'p-center fade-up' });
+    var box = el('div', { class: 'p-center enter' });
     for (var i = 0; i < arguments.length; i++) if (arguments[i]) box.appendChild(arguments[i]);
     return box;
   }
+  function dots() { return el('span', { class: 'waiting-dots', 'aria-hidden': 'true' }, el('i'), el('i'), el('i')); }
   function setMe(me) {
     meChip.hidden = !me;
     if (!me) return;
@@ -42,6 +46,21 @@
     setMe(null);
     cancelAnimationFrame(raf);
   }
+  function fail(node, text) {
+    node.textContent = text;
+    node.classList.remove('nudge');
+    void node.offsetWidth;
+    node.classList.add('nudge');
+  }
+  // Counts a number up once, quickly. Used for points.
+  function countUp(node, to, prefix, suffix) {
+    var start = Date.now();
+    (function step() {
+      var k = Math.min(1, (Date.now() - start) / 600);
+      node.textContent = prefix + Math.round(to * (1 - Math.pow(1 - k, 3))) + suffix;
+      if (k < 1) requestAnimationFrame(step);
+    })();
+  }
 
   // ---------- joining ----------
 
@@ -49,19 +68,19 @@
     viewKey = 'pin';
     var error = el('p', { class: 'error-msg', role: 'alert', text: message || '' });
     var input = el('input', {
-      class: 'field pin-input', inputmode: 'numeric', autocomplete: 'off', maxlength: '7',
+      class: 'field pin-input', id: 'pin', inputmode: 'numeric', autocomplete: 'off', maxlength: '7',
       placeholder: 'Game PIN', 'aria-label': 'Game PIN', value: draft.pin
     });
     var go = function (e) {
       if (e) e.preventDefault();
       var pin = input.value.replace(/\D/g, '');
-      if (pin.length !== 6) { error.textContent = 'The game PIN has 6 digits. Look at the big screen.'; return; }
+      if (pin.length !== 6) return fail(error, 'The game PIN has 6 digits. Look at the big screen.');
       socket.emit('player:check', { pin: pin }, function (res) {
-        if (res && res.ok) { draft.pin = pin; profileView(); } else error.textContent = (res && res.error) || 'Could not check that PIN.';
+        if (res && res.ok) { draft.pin = pin; profileView(); } else fail(error, (res && res.error) || 'Could not check that PIN.');
       });
     };
     show(center(
-      el('h1', { class: 'brand logo-big', html: MB.BOLT + '<br>Mctaba <b>Blitz</b>' }),
+      el('h1', { class: 'brand logo-big', html: MB.BOLT + '<span>Mctaba <b>Blitz</b></span>' }),
       el('form', { class: 'stack', onsubmit: go },
         input,
         el('button', { class: 'btn big', type: 'submit' }, 'Enter'),
@@ -73,7 +92,7 @@
   function profileView(message) {
     viewKey = 'profile';
     var error = el('p', { class: 'error-msg', role: 'alert', text: message || '' });
-    var preview = el('span', {});
+    var preview = el('span', { class: 'avatar' });
     var count = el('div', { class: 'count' });
     var name = el('input', {
       class: 'field', id: 'nick', maxlength: '15', autocomplete: 'off', autocapitalize: 'words',
@@ -82,11 +101,13 @@
     });
     count.textContent = draft.nickname.length + '/15';
     var picker = el('div', { class: 'picker', role: 'group', 'aria-label': 'Choose your avatar' });
-    var dots = el('div', { class: 'dots', role: 'group', 'aria-label': 'Choose a background colour' });
+    var dotsRow = el('div', { class: 'dots', role: 'group', 'aria-label': 'Choose a background colour' });
 
     function paint() {
       preview.innerHTML = MB.avatarSVG(draft.avatar, draft.color);
-      preview.className = 'avatar pop';
+      preview.classList.remove('scale-in');
+      void preview.offsetWidth;
+      preview.classList.add('scale-in');
       picker.textContent = '';
       MB.AVATAR_NAMES.forEach(function (key) {
         picker.appendChild(el('button', {
@@ -95,9 +116,9 @@
           onclick: function () { draft.avatar = key; paint(); }
         }, MB.avatarEl(key, draft.color)));
       });
-      dots.textContent = '';
+      dotsRow.textContent = '';
       MB.BACKGROUNDS.forEach(function (hex, i) {
-        dots.appendChild(el('button', {
+        dotsRow.appendChild(el('button', {
           class: 'dot', type: 'button', style: 'background:' + hex, 'aria-pressed': String(i === draft.color),
           'aria-label': 'Background colour ' + (i + 1),
           onclick: function () { draft.color = i; paint(); }
@@ -109,28 +130,25 @@
     var button = el('button', { class: 'btn big', type: 'submit' }, "I'm ready!");
     var join = function (e) {
       e.preventDefault();
-      if (!name.value.trim()) { error.textContent = 'Type your maker name first.'; name.focus(); return; }
+      if (!name.value.trim()) { fail(error, 'Type your maker name first.'); name.focus(); return; }
       button.disabled = true;
       socket.emit('player:join', { pin: draft.pin, nickname: name.value, avatar: draft.avatar, color: draft.color }, function (res) {
         button.disabled = false;
         if (res && res.ok) return joined(res);
         if (res && res.gone) { draft.pin = ''; return pinView(res.error); }
-        error.textContent = (res && res.error) || 'Could not join. Try again.';
-        error.classList.remove('shake');
-        void error.offsetWidth;
-        error.classList.add('shake');
+        fail(error, (res && res.error) || 'Could not join. Try again.');
       });
     };
 
-    show(el('form', { class: 'stack fade-up', onsubmit: join },
+    show(el('form', { class: 'stack enter', onsubmit: join },
       el('div', { class: 'safety' },
-        el('span', { class: 'ico', 'aria-hidden': 'true' }, '🛡️'),
+        el('span', { class: 'ico-wrap', html: icon('shield') }),
         el('span', {}, 'Use your maker name, never your real name.')),
       el('div', { class: 'name-row' }, preview,
         el('div', {}, el('label', { class: 'label', for: 'nick' }, 'Nickname'), name, count)),
       error,
       el('div', {}, el('span', { class: 'label' }, 'Pick your character'), picker),
-      el('div', {}, el('span', { class: 'label' }, 'Pick a colour'), dots),
+      el('div', {}, el('span', { class: 'label' }, 'Pick a colour'), dotsRow),
       button,
       el('button', { class: 'ghost', type: 'button', style: 'align-self:center', onclick: function () { draft.pin = ''; pinView(); } }, 'Change game PIN')
     ));
@@ -152,9 +170,9 @@
 
   // ---------- in the game ----------
 
-  function messageView(icon, title, text, button) {
+  function messageView(iconName, title, text, button) {
     show(center(
-      el('div', { class: 'badge late', 'aria-hidden': 'true' }, icon),
+      el('div', { class: 'badge late', html: icon(iconName) }),
       el('h1', { class: 'p-title', text: title }),
       el('p', { class: 'p-sub', text: text }),
       button !== false && el('button', { class: 'btn', onclick: function () { draft.pin = ''; pinView(); } }, 'Join a game')
@@ -175,7 +193,8 @@
   function qMeta(s) {
     return el('div', { class: 'p-qmeta' },
       el('span', { text: 'Question ' + (s.qIndex + 1) + ' of ' + s.total }),
-      el('span', { text: s.me.streak >= 2 ? '🔥 ' + s.me.streak + ' in a row' : '' }));
+      s.question.double ? el('span', { class: 'tag double' }, '2× Double points')
+        : s.me.streak >= 2 ? el('span', { class: 'tag hot' }, el('span', { class: 'ico-wrap', html: icon('flame') }), s.me.streak + ' in a row') : null);
   }
 
   function questionView(s) {
@@ -193,15 +212,17 @@
               state.answered = null;
               viewKey = '';
               render(state);
+              toast(res.error, 'bad');
             }
           });
         }
       }, el('span', { html: MB.shapeSVG(i) }), el('span', { class: 'tile-text', text: text })));
     });
-    show(el('div', { class: 'p-question fade-up' },
+    show(el('div', { class: 'p-question enter' + (s.question.image ? ' has-pic' : '') },
       qMeta(s),
       el('div', { class: 'timebar' }, el('i', { id: 'timefill' })),
       el('p', { class: 'p-qtext', text: s.question.text }),
+      MB.pictureEl(s.question.image),
       tiles));
     tick();
   }
@@ -210,9 +231,9 @@
     cancelAnimationFrame(raf);
     var t = MB.TILES[choice];
     show(center(
-      el('div', { class: 'badge pop', style: 'background:' + t.color + ';color:' + t.ink, html: MB.shapeSVG(choice) }),
+      el('div', { class: 'badge scale-in', style: 'background:' + t.color + ';color:' + t.ink, html: MB.shapeSVG(choice) }),
       el('h1', { class: 'p-title' }, 'Answer locked in!'),
-      el('p', { class: 'p-sub' }, 'Wait for the others. Was it right?')
+      el('p', { class: 'p-sub' }, 'Waiting for the others', dots())
     ));
   }
 
@@ -220,9 +241,9 @@
     var r = s.result;
     if (!r) {
       return show(center(
-        MB.avatarEl(s.me.avatar, s.me.color, 'huge bob'),
+        MB.avatarEl(s.me.avatar, s.me.color, 'huge'),
         el('h1', { class: 'p-title' }, "You're in!"),
-        el('p', { class: 'p-sub' }, 'The next question is coming up.')));
+        el('p', { class: 'p-sub' }, 'The next question is coming up', dots())));
     }
     var rank = null;
     if (r.isLast) rank = el('p', { class: 'rank-line' }, 'Final places are coming up on the big screen!');
@@ -231,20 +252,23 @@
       rank = el('p', { class: 'rank-line' }, "You're ", el('b', { text: MB.ordinal(r.rank) }),
         r.behind.points > 0 ? ', ' + r.behind.points + ' points behind ' : ', level on points with ', el('b', { text: r.behind.nickname }));
     }
-    var streak = r.streak >= 2 ? el('span', { class: 'pill hot', text: '🔥 ' + r.streak + ' in a row' + (r.bonus ? ' (+' + r.bonus + ' streak bonus)' : '') }) : null;
+    var tags = el('div', { class: 'row', style: 'justify-content:center' },
+      r.correct && r.double && el('span', { class: 'tag double' }, '2× Double points'),
+      r.streak >= 2 && el('span', { class: 'tag hot' }, el('span', { class: 'ico-wrap', html: icon('flame') }),
+        r.streak + ' in a row' + (r.bonus ? ', +' + r.bonus + ' bonus' : '')));
 
     if (r.correct) {
+      var pts = el('p', { class: 'points', text: '+0' });
       show(center(
-        el('div', { class: 'badge good pop', 'aria-hidden': 'true' }, '✓'),
+        el('div', { class: 'badge good scale-in', html: icon('check') }),
         el('h1', { class: 'p-title' }, 'Correct!'),
-        el('p', { class: 'points', text: '+' + r.points }),
-        streak, rank));
+        pts, tags, rank));
+      countUp(pts, r.points, '+', '');
     } else {
       show(center(
-        el('div', { class: 'badge ' + (r.answered ? 'bad' : 'late') + ' pop', 'aria-hidden': 'true' }, r.answered ? '✗' : '⏰'),
+        el('div', { class: 'badge ' + (r.answered ? 'bad' : 'late') + ' scale-in', html: icon(r.answered ? 'x' : 'clock') }),
         el('h1', { class: 'p-title', text: r.answered ? 'Not this time' : "Time's up!" }),
-        el('p', { class: 'p-sub' }, 'The right answer: ', el('b', { text: r.correctText })),
-        el('span', { class: 'pill' }, 'You can win it back on the next one'),
+        el('p', { class: 'p-sub' }, 'The right answer: ', el('b', { style: 'color:#fff', text: r.correctText })),
         rank));
     }
   }
@@ -252,19 +276,22 @@
   function finalView(s) {
     if (!s.final) {
       return show(center(
-        MB.avatarEl(s.me.avatar, s.me.color, 'huge bob'),
-        el('h1', { class: 'p-title' }, 'Drum roll…'),
+        MB.avatarEl(s.me.avatar, s.me.color, 'huge'),
+        el('h1', { class: 'p-title' }, 'Drum roll', dots()),
         el('p', { class: 'p-sub' }, 'Watch the big screen for the podium!')));
     }
     var f = s.final;
-    if (f.rank <= 3) MB.confetti(5000);
+    if (f.rank <= 3) MB.confetti(4500);
+    var pts = el('p', { class: 'points', text: '0 points' });
     show(center(
-      MB.avatarEl(s.me.avatar, s.me.color, 'huge pop'),
-      el('h1', { class: 'p-title' }, f.rank <= 3 ? ['🥇', '🥈', '🥉'][f.rank - 1] + ' ' : '', 'You finished ', MB.ordinal(f.rank), '!'),
-      el('p', { class: 'points', text: f.score + ' points' }),
-      el('span', { class: 'pill', text: f.correctCount + ' of ' + s.total + ' correct' }),
+      MB.avatarEl(s.me.avatar, s.me.color, 'huge scale-in'),
+      f.rank <= 3 && el('span', { class: 'tag double' }, el('span', { class: 'ico-wrap', html: icon('trophy') }), 'On the podium'),
+      el('h1', { class: 'p-title' }, 'You finished ', MB.ordinal(f.rank), '!'),
+      pts,
+      el('span', { class: 'tag', text: f.correctCount + ' of ' + s.total + ' correct' }),
       el('p', { class: 'p-sub' }, 'Great playing, ', el('b', { text: s.me.nickname }), '!')
     ));
+    countUp(pts, f.score, '', ' points');
   }
 
   // The reveal and the scoreboard show the same thing on a phone.
@@ -286,7 +313,7 @@
 
     if (s.phase === 'lobby') {
       show(center(
-        MB.avatarEl(s.me.avatar, s.me.color, 'huge bob'),
+        MB.avatarEl(s.me.avatar, s.me.color, 'huge scale-in'),
         el('h1', { class: 'p-title' }, "You're in!"),
         el('p', { class: 'p-sub' }, 'Look for your name on the big screen.'),
         el('button', {
@@ -300,9 +327,11 @@
         }, 'Change my name or avatar')));
     } else if (s.phase === 'getready') {
       show(center(
-        el('span', { class: 'pill', text: 'Question ' + (s.qIndex + 1) + ' of ' + s.total }),
-        el('p', { class: 'p-qtext', style: 'font-size:1.5em', text: s.question.text }),
-        el('h1', { class: 'p-title', style: 'color:var(--sun)' }, 'Get ready…')));
+        el('span', { class: 'tag', text: 'Question ' + (s.qIndex + 1) + ' of ' + s.total }),
+        s.question.double && el('span', { class: 'double-banner', style: 'font-size:1.5em' }, 'Double points!'),
+        el('p', { class: 'p-qtext', style: 'font-size:1.45em', text: s.question.text }),
+        MB.pictureEl(s.question.image),
+        el('p', { class: 'p-sub' }, 'Get ready', dots())));
     } else if (s.phase === 'question') {
       if (answered) lockedView(s.answered);
       else questionView(s);
@@ -318,23 +347,26 @@
   socket.on('player:state', function (s) { if (session) render(s); });
   socket.on('player:kicked', function () {
     forget();
-    messageView('👋', 'You were removed', 'The host removed you from this game.', false);
+    messageView('x', 'You were removed', 'The host removed you from this game.', false);
   });
   socket.on('player:replaced', function () {
     session = null;
     setMe(null);
-    messageView('📱', 'Playing in another tab', 'This game is now open somewhere else on your device.', false);
+    messageView('info', 'Playing in another tab', 'This game is now open somewhere else on your device.', false);
   });
   socket.on('game:closed', function () {
     if (state && state.phase === 'podium' && state.final) { store.remove('player'); session = null; return; }
     forget();
-    messageView('🏁', 'Game over', 'The host has closed this game.');
+    messageView('check', 'Game over', 'The host has closed this game.');
   });
+  var wasOffline = false;
   socket.on('connect', function () {
     offline.hidden = true;
+    if (wasOffline) toast("You're back online.", 'good', 2200);
+    wasOffline = false;
     if (session) rejoin();
   });
-  socket.on('disconnect', function () { offline.hidden = false; });
+  socket.on('disconnect', function () { offline.hidden = false; wasOffline = true; });
 
   var fromLink = (new URLSearchParams(location.search).get('pin') || '').replace(/\D/g, '');
   if (fromLink.length === 6) {
@@ -343,5 +375,5 @@
     history.replaceState(null, '', location.pathname);
   }
   if (!session) pinView();
-  else show(center(el('div', { class: 'spinner' }), el('p', { class: 'p-sub' }, 'Getting you back in…')));
+  else show(center(el('div', { class: 'spinner' }), el('p', { class: 'p-sub' }, 'Getting you back in', dots())));
 })();

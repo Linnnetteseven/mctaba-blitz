@@ -1,0 +1,115 @@
+[
+  {
+    "question": "Which planet is this?",
+    "answers": [
+      "Mars",
+      "Saturn",
+      "Jupiter",
+      "The Moon"
+    ],
+    "correct": 1,
+    "time_limit": 20,
+    "image": "/samples/images/saturn.svg"
+  },
+  {
+    "question": "How many legs does a spider have?",
+    "answers": [
+      "6",
+      "8",
+      "10",
+      "Too many to count"
+    ],
+    "correct": 1,
+    "time_limit": 15
+  },
+  {
+    "question": "True or false: a tomato is a fruit.",
+    "answers": [
+      "True",
+      "False"
+    ],
+    "correct": 0,
+    "time_limit": 10
+  },
+  {
+    "question": "What is the tallest mountain in Africa?",
+    "answers": [
+      "Mount Kenya",
+      "Mount Kilimanjaro",
+      "Mount Everest",
+      "A very tall anthill"
+    ],
+    "correct": 1,
+    "time_limit": 20
+  },
+  {
+    "question": "Which animal is the fastest on land?",
+    "answers": [
+      "A lion",
+      "An ostrich",
+      "A cheetah",
+      "A matatu in traffic"
+    ],
+    "correct": 2,
+    "time_limit": 15,
+    "double": true
+  },
+  {
+    "question": "Which country flies this flag?",
+    "answers": [
+      "Japan",
+      "Kenya",
+      "Brazil",
+      "Canada"
+    ],
+    "correct": 0,
+    "time_limit": 20,
+    "image": "/samples/images/flag.svg"
+  },
+  {
+    "question": "Which ocean touches Kenya's coast?",
+    "answers": [
+      "The Atlantic Ocean",
+      "The Pacific Ocean",
+      "The Arctic Ocean",
+      "The Indian Ocean"
+    ],
+    "correct": 3,
+    "time_limit": 20
+  },
+  {
+    "question": "How many sides does each cell in a honeycomb have?",
+    "answers": [
+      "4",
+      "5",
+      "6",
+      "8"
+    ],
+    "correct": 2,
+    "time_limit": 20,
+    "image": "/samples/images/honeycomb.svg"
+  },
+  {
+    "question": "What do bees collect from flowers to make honey?",
+    "answers": [
+      "Nectar",
+      "Rainwater",
+      "Soda",
+      "Glue"
+    ],
+    "correct": 0,
+    "time_limit": 15
+  },
+  {
+    "question": "What is the largest animal that has ever lived?",
+    "answers": [
+      "The African elephant",
+      "The blue whale",
+      "Tyrannosaurus rex",
+      "The giraffe"
+    ],
+    "correct": 1,
+    "time_limit": 20,
+    "double": true
+  }
+]

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="A white flag with a red circle in the middle">
+  <rect width="640" height="400" fill="#DCE6F2"/>
+  <rect x="80" y="50" width="480" height="300" fill="#FFFFFF" stroke="#B8C4D6" stroke-width="3"/>
+  <circle cx="320" cy="200" r="90" fill="#BC002D"/>
+</svg>

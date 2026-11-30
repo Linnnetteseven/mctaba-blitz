@@ -107,7 +107,8 @@ in your browser, and you can download it as JSON.
 Ready-made files are in `public/samples/` (also downloadable from the host
 screen):
 
-- `mctaba-blitz-questions.csv` and `mctaba-blitz-questions.json`: the 15 sample questions
+- `general-knowledge-quiz.csv` and `.json`: 10 fun general knowledge questions, with pictures and two double-points questions
+- `mctaba-blitz-questions.csv` and `.json`: the 15 bootcamp questions (Days 15 to 21)
 - `mctaba-blitz-template.csv`: a blank template
 
 ### CSV
@@ -118,29 +119,67 @@ screen):
 | `answer_a` to `answer_d` | Up to four answers, 75 characters each. Leave c and d empty for true or false. |
 | `correct` | The letter of the right answer: A, B, C or D |
 | `time_limit` | Seconds to answer. Leave empty for 20. |
+| `double` | Optional. Write `yes` to make it a double-points question. |
+| `image` | Optional. A picture, GIF or meme to show with the question (see below). |
 
 ```csv
-question,answer_a,answer_b,answer_c,answer_d,correct,time_limit
-What is iteration?,Doing everything at once,"Improving in rounds, one change at a time",Starting again from zero,Copying a friend,B,20
-The sky is blue.,True,False,,,A,10
+question,answer_a,answer_b,answer_c,answer_d,correct,time_limit,double,image
+What is iteration?,Doing everything at once,"Improving in rounds, one change at a time",Starting again from zero,Copying a friend,B,20,,
+Which animal is the fastest on land?,A lion,An ostrich,A cheetah,A matatu in traffic,C,15,yes,cheetah.gif
+The sky is blue.,True,False,,,A,10,,
 ```
+
+The last two columns are optional, so older files without them still load.
 
 Put quotes around any answer that has a comma in it. The easy way to make a
 quiz: open the template in Google Sheets, fill in the rows, then
 **File > Download > Comma-separated values**. You can also copy the rows in
 Sheets and paste them straight into the host screen.
 
+### Pictures, GIFs and memes
+
+Every question can have one picture. There are three ways to add it:
+
+1. **Upload files with the CSV.** Write the file name in the `image` column
+   (for example `cheetah.gif`), then choose the CSV and the picture files
+   together on the host screen, or drag them all in at once. You can also add
+   the pictures later; they attach to the questions that name them.
+2. **Add it in the editor.** Click **Edit** on a question, then
+   **Add a picture or GIF**.
+3. **Use a link.** Put an `https://` picture link in the `image` column or in
+   the editor.
+
+Uploaded pictures can be PNG, JPG, GIF or WebP, up to 4 MB each. Big photos are
+shrunk automatically so they load fast on phones; GIFs are kept as they are so
+they still move. Uploaded pictures are stored in your browser until you open a
+lobby, then held in the game server's memory for that game only.
+
+Prefer uploading over links. With a link, every player's device fetches the
+picture straight from that other website, so that site sees their visit, and
+some sites block pictures used this way.
+
+**Download as JSON** saves the whole quiz in one file with its uploaded
+pictures inside, so you can load it on another computer.
+
+### Double points
+
+Mark a question `yes` in the `double` column, or tick **Double points** in the
+editor. The big screen and the phones announce it before the question starts.
+
 ### JSON
 
-`correct` is the position of the right answer, counting from 0.
+`correct` is the position of the right answer, counting from 0. `double` and
+`image` are optional.
 
 ```json
 [
   {
-    "question": "What is iteration?",
-    "answers": ["Doing everything at once", "Improving in rounds, one change at a time", "Starting again from zero", "Copying a friend"],
-    "correct": 1,
-    "time_limit": 20
+    "question": "Which animal is the fastest on land?",
+    "answers": ["A lion", "An ostrich", "A cheetah", "A matatu in traffic"],
+    "correct": 2,
+    "time_limit": 15,
+    "double": true,
+    "image": "https://example.org/cheetah.gif"
   }
 ]
 ```
@@ -149,8 +188,10 @@ Sheets and paste them straight into the host screen.
 
 - Red, must fix before starting: missing question text, a missing answer, fewer
   than two answers, no correct answer, a time limit outside 5 to 300 seconds.
-- Yellow, allowed but hard to read on a shared screen: a question over 120
-  characters or an answer over 75.
+- Red too: a picture link that does not start with `https://`.
+- Yellow, allowed but worth a look: a question over 120 characters or an answer
+  over 75 (hard to read on a shared screen), or a picture file that is named in
+  the CSV but not added yet (the question plays without it).
 
 ## 4. Play
 
@@ -166,9 +207,11 @@ Good to know:
 
 - **Scoring.** A correct answer earns up to 1000 points, more when faster:
   `round(1000 * (1 - (time_taken / time_limit) / 2))`. Wrong or no answer earns 0.
+  A double-points question pays twice that, so up to 2000.
   From the 3rd correct answer in a row, each one earns a +100 streak bonus
-  (switch it off with the **Streak bonus** tick box before you start). Ties are
-  broken by the lowest total answer time.
+  (switch it off with the **Streak bonus** tick box before you start). The
+  bonus stays +100 on double-points questions. Ties are broken by the lowest
+  total answer time.
 - **The last question skips the scoreboard** and goes straight to the podium, so
   the winners stay a surprise. Phones show final places once the podium has
   finished on the big screen.
@@ -199,7 +242,8 @@ This starts a real server and plays a full 15-question game with 10 simulated
 players who pick different avatars and answer at different speeds. It checks the
 points for every answer, streak bonuses, the scoreboard after every question,
 the podium, the full ranking, the results CSV, duplicate and rude nicknames,
-removing a player, a mid-game refresh, timeouts and the streak toggle.
+removing a player, a mid-game refresh, timeouts, the streak toggle, double
+points and picture uploads.
 
 ### Checklist before class
 
@@ -220,9 +264,9 @@ lib/nicknames.js     nickname cleaning and the rude-word list
 public/index.html    player screen          public/js/player.js
 public/host.html     host screen            public/js/host.js
 public/js/quiz.js    reads and checks question files
-public/js/shared.js  avatars, answer shapes, sounds, confetti
+public/js/shared.js  avatars, answer shapes, icons, toasts, dialogs, sounds, confetti
 public/css/style.css the look
-public/samples/      sample quiz and blank template
+public/samples/      sample quizzes, their pictures and a blank template
 test/simulate.js     the 10-player test
 ```
 

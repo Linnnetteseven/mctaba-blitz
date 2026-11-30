@@ -1,0 +1,11 @@
+question,answer_a,answer_b,answer_c,answer_d,correct,time_limit,double,image
+Which planet is this?,Mars,Saturn,Jupiter,The Moon,B,20,,/samples/images/saturn.svg
+How many legs does a spider have?,6,8,10,Too many to count,B,15,,
+True or false: a tomato is a fruit.,True,False,,,A,10,,
+What is the tallest mountain in Africa?,Mount Kenya,Mount Kilimanjaro,Mount Everest,A very tall anthill,B,20,,
+Which animal is the fastest on land?,A lion,An ostrich,A cheetah,A matatu in traffic,C,15,yes,
+Which country flies this flag?,Japan,Kenya,Brazil,Canada,A,20,,/samples/images/flag.svg
+Which ocean touches Kenya's coast?,The Atlantic Ocean,The Pacific Ocean,The Arctic Ocean,The Indian Ocean,D,20,,
+How many sides does each cell in a honeycomb have?,4,5,6,8,C,20,,/samples/images/honeycomb.svg
+What do bees collect from flowers to make honey?,Nectar,Rainwater,Soda,Glue,A,15,,
+What is the largest animal that has ever lived?,The African elephant,The blue whale,Tyrannosaurus rex,The giraffe,B,20,yes,

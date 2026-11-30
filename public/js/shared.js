@@ -273,6 +273,7 @@
     answer: function () { this.tone(520, 0, 0.06, 'sine', 0.04); },
     timeUp: function () { this.notes([440, 330, 220], 0.12, 0.3, 'sawtooth', 0.07); },
     reveal: function () { this.notes([523, 659, 784, 1047], 0.08, 0.35, 'triangle', 0.11); },
+    double: function () { this.notes([523, 784, 1047, 1568], 0.07, 0.3, 'triangle', 0.11); },
     board: function () { this.notes([392, 494, 587], 0.08, 0.25, 'sine', 0.1); },
     drum: function () { for (var i = 0; i < 10; i++) this.tone(110 + (i % 2) * 20, i * 0.09, 0.08, 'triangle', 0.09); },
     step: function (n) { this.notes([[392, 523], [440, 587], [523, 659]][n] || [], 0.12, 0.4, 'triangle', 0.12); },
@@ -322,9 +323,117 @@
 
   var BOLT = '<svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.500 1.500 4 13.500h6L8.500 22.500 19.500 9.500h-6.200z" fill="#F26522" stroke="#FFD23F" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 
+
+  // ---------- icons: small line drawings, used instead of emoji ----------
+
+  var ICONS = {
+    check: 'M5 12.5l4.5 4.5L19 7.5',
+    x: 'M6 6l12 12M18 6L6 18',
+    up: 'M12 19V5M6 11l6-6 6 6',
+    down: 'M12 5v14M6 13l6 6 6-6',
+    right: 'M5 12h14M13 6l6 6-6 6',
+    left: 'M19 12H5M11 6l-6 6 6 6',
+    plus: 'M12 5v14M5 12h14',
+    trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3',
+    edit: 'M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4',
+    upload: 'M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3',
+    download: 'M12 4v11M7 10.5l5 5 5-5M4 20h16',
+    users: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5a6 6 0 0 1 3.5 5.5',
+    sound: 'M4 9.5v5h3.5L12 19V5L7.5 9.5H4zM15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11',
+    mute: 'M4 9.5v5h3.5L12 19V5L7.5 9.5H4zM16 9.5l5 5M21 9.5l-5 5',
+    expand: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
+    clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+    shield: 'M12 3l7 3v5.5c0 4.5-3 7.5-7 9.500-4-2-7-5-7-9.500V6l7-3zM9 12l2.200 2.200L15 10.500',
+    image: 'M4 5h16v14H4zM4 16l4.500-4.500 3.500 3.500 3-3 5 5M8.500 9.500h.01',
+    flame: 'M12 3c1 3.500 5 5.500 5 10a5 5 0 0 1-10 0c0-2 1-3.500 2-4.500.500 1.500 1 2 2 2.500C11 8.500 11 5.500 12 3z',
+    info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.800v.2',
+    alert: 'M12 4l9 16H3l9-16zM12 10v4.500M12 17.300v.2',
+    play: 'M7 5l12 7-12 7V5z',
+    skip: 'M5 5l9 7-9 7V5zM18 5v14',
+    refresh: 'M20 12a8 8 0 1 1-2.300-5.600M20 4v5h-5',
+    link: 'M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1',
+    file: 'M6 3h8l4 4v14H6zM14 3v4h4',
+    trophy: 'M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H4v1a3 3 0 0 0 4 3M16 6h4v1a3 3 0 0 1-4 3M12 13v4M8 20h8M9.500 17h5'
+  };
+  function icon(name) {
+    return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" ' +
+      'stroke-linecap="round" stroke-linejoin="round"><path d="' + (ICONS[name] || '') + '"/></svg>';
+  }
+  function iconEl(name) { return el('span', { class: 'ico-wrap', html: icon(name) }); }
+
+  // ---------- toasts: short messages that slide in and leave on their own ----------
+
+  function toast(text, kind, ms) {
+    var box = document.getElementById('toasts');
+    if (!box) {
+      box = el('div', { id: 'toasts', class: 'toasts', role: 'status', 'aria-live': 'polite' });
+      document.body.appendChild(box);
+    }
+    kind = kind || 'info';
+    var node = el('div', { class: 'toast ' + kind },
+      el('span', { class: 'toast-ico', html: icon(kind === 'good' ? 'check' : kind === 'bad' ? 'alert' : 'info') }),
+      el('span', { class: 'toast-text', text: text }));
+    var gone = false;
+    var close = function () {
+      if (gone) return;
+      gone = true;
+      node.classList.add('leaving');
+      setTimeout(function () { node.remove(); }, 220);
+    };
+    node.addEventListener('click', close);
+    box.appendChild(node);
+    while (box.children.length > 3) box.firstChild.remove();
+    setTimeout(close, ms || (kind === 'bad' ? 6000 : 3500));
+    return { close: close, update: function (t) { node.querySelector('.toast-text').textContent = t; } };
+  }
+
+  // ---------- dialogs: our own confirm box instead of the browser's ----------
+
+  function dialog(opts) {
+    return new Promise(function (resolve) {
+      var previous = document.activeElement;
+      var done = function (answer) {
+        document.removeEventListener('keydown', onKey, true);
+        back.classList.add('leaving');
+        setTimeout(function () { back.remove(); }, 180);
+        if (previous && previous.focus) previous.focus();
+        resolve(answer);
+      };
+      var yes = el('button', { class: 'btn' + (opts.danger ? ' danger' : ''), type: 'button', onclick: function () { done(true); } }, opts.yes || 'OK');
+      var no = opts.no === false ? null : el('button', { class: 'ghost', type: 'button', onclick: function () { done(false); } }, opts.no || 'Cancel');
+      var panel = el('div', { class: 'dialog', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'dialogTitle' },
+        el('h2', { id: 'dialogTitle', text: opts.title }),
+        opts.text && el('p', { text: opts.text }),
+        el('div', { class: 'dialog-actions' }, no, yes));
+      var back = el('div', { class: 'modal-back', onclick: function (e) { if (e.target === back) done(false); } }, panel);
+      function onKey(e) {
+        if (e.key === 'Escape') { e.preventDefault(); done(false); }
+        if (e.key === 'Tab') {
+          var items = panel.querySelectorAll('button');
+          var first = items[0], last = items[items.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
+      }
+      document.addEventListener('keydown', onKey, true);
+      document.body.appendChild(back);
+      (opts.danger && no ? no : yes).focus();
+    });
+  }
+
+  // A question picture. Hides itself if the link is broken.
+  function pictureEl(src, cls) {
+    if (!src) return null;
+    var img = el('img', { class: cls || 'q-pic', src: src, alt: '', referrerpolicy: 'no-referrer', decoding: 'async' });
+    var box = el('div', { class: 'q-media' }, img);
+    img.addEventListener('error', function () { box.remove(); });
+    return box;
+  }
+
   window.MB = {
     el: el, ordinal: ordinal, store: store, TILES: TILES, shapeSVG: shapeSVG,
     AVATARS: AVATARS, AVATAR_NAMES: AVATAR_NAMES, BACKGROUNDS: BACKGROUNDS,
-    avatarSVG: avatarSVG, avatarEl: avatarEl, Sound: Sound, confetti: confetti, BOLT: BOLT
+    avatarSVG: avatarSVG, avatarEl: avatarEl, Sound: Sound, confetti: confetti, BOLT: BOLT,
+    icon: icon, iconEl: iconEl, toast: toast, dialog: dialog, pictureEl: pictureEl
   };
 })();

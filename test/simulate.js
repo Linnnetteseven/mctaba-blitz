@@ -13,7 +13,7 @@ const path = require('path');
 const assert = require('assert');
 const { io: connect } = require('socket.io-client');
 const { createApp } = require('../server');
-const { Game, calcPoints, AVATARS } = require('../lib/game');
+const { Game, calcPoints, sanitizeQuestions, AVATARS } = require('../lib/game');
 const { isRude } = require('../lib/nicknames');
 const Quiz = require('../public/js/quiz');
 
@@ -57,6 +57,26 @@ function unitChecks() {
     assert.ok(Quiz.validate(bad[0]).errors.some((e) => /Answer A is missing/.test(e)));
     assert.ok(Quiz.validate(bad[0]).errors.some((e) => /No correct answer/.test(e)));
     assert.strictEqual(Quiz.validate(bad[1]).warnings.length, 2);
+  });
+  check('general knowledge sample: 10 questions, same in CSV and JSON, no problems', () => {
+    const gk = Quiz.parse(fs.readFileSync(path.join(samples, 'general-knowledge-quiz.csv'), 'utf8'));
+    const gkJson = Quiz.parse(fs.readFileSync(path.join(samples, 'general-knowledge-quiz.json'), 'utf8'));
+    assert.strictEqual(gk.length, 10);
+    assert.deepStrictEqual(Quiz.toGame(gk), Quiz.toGame(gkJson));
+    for (const q of gk) assert.deepStrictEqual(Quiz.validate(q), { errors: [], warnings: [] });
+    assert.strictEqual(gk.filter((q) => q.double).length, 2);
+    for (const q of gk.filter((x) => x.image)) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', q.image)), q.image);
+    assert.ok(!sanitizeQuestions(Quiz.toGame(gk)).error);
+  });
+  check('double and image columns are read; bad picture links are caught', () => {
+    const rows = Quiz.parse('question,answer_a,answer_b,answer_c,answer_d,correct,time_limit,double,image\n' +
+      'A?,1,2,,,A,10,yes,cat.gif\nB?,1,2,,,B,,,https://example.org/a.png\nC?,1,2,,,B,,no,\nD?,1,2,,,A,,,http://example.org/a.png');
+    assert.deepStrictEqual(rows.map((q) => q.double), [true, false, false, false]);
+    assert.deepStrictEqual(rows.map((q) => q.image), ['file:cat.gif', 'https://example.org/a.png', '', 'http://example.org/a.png']);
+    assert.ok(/not been added/.test(Quiz.validate(rows[0]).warnings[0]));
+    assert.ok(/https/.test(Quiz.validate(rows[3]).errors[0]));
+    assert.ok(sanitizeQuestions([{ question: 'q', answers: ['a', 'b'], correct: 0, image: 'javascript:alert(1)' }]).error);
+    assert.ok(sanitizeQuestions([{ question: 'q', answers: ['a', 'b'], correct: 0, image: 'http://example.org/a.png' }]).error);
   });
   check('rude nicknames are caught, innocent ones are not', () => {
     for (const n of ['sh1t', 'F u c k', 'BITCH99', 'ass', 'big ass', 'malaya']) assert.ok(isRude(n), n);
@@ -321,10 +341,30 @@ async function playGame() {
   }
 
   // --- streak bonus switched off ---
-  const off = await ask(host, 'host:create', { questions: questions.slice(0, 4), streakBonus: false });
+  const four = questions.slice(0, 4).map((q) => ({ ...q }));
+  four[1].double = true;
+  four[0].image = 'upload';
+  four[2].image = 'https://example.org/pic.gif';
+  const off = await ask(host, 'host:create', { questions: four, streakBonus: false });
+
+  // --- question pictures ---
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  const put = (index, body, key) => fetch(`${url}/api/games/${off.pin}/images/${index}`, { method: 'PUT', body, headers: { 'x-host-key': key, 'content-type': 'application/octet-stream' } });
+  const noKey = await put(0, png, 'wrong');
+  const notPicture = await put(0, Buffer.from('<script>alert(1)</script>'), off.hostKey);
+  const notWanted = await put(3, png, off.hostKey);
+  const good = await put(0, png, off.hostKey);
+  check('picture upload: needs the host key, a real picture and a question that wants one', () => {
+    assert.strictEqual(noKey.status, 403);
+    assert.strictEqual(notPicture.status, 415);
+    assert.strictEqual(notWanted.status, 400);
+    assert.strictEqual(good.status, 200);
+  });
   const solo = await open();
   const gained = [];
+  const seenQuestions = [];
   solo.on('player:state', (s) => {
+    if (s.phase === 'question' && !seenQuestions[s.qIndex]) seenQuestions[s.qIndex] = s.question;
     if (s.phase === 'question' && s.answered === null) solo.emit('player:answer', { choice: questions[s.qIndex].correct });
     if (s.phase === 'reveal' && s.result && gained.length === s.qIndex) gained.push(s.result);
   });
@@ -341,8 +381,23 @@ async function playGame() {
     assert.strictEqual(gained.length, 4);
     assert.deepStrictEqual(gained.map((r) => r.bonus), [0, 0, 0, 0]);
     assert.strictEqual(gained[3].streak, 4);
-    assert.ok(gained.every((r) => r.points <= 1000));
   });
+  check('a double-points question pays twice the speed points', () => {
+    assert.deepStrictEqual(gained.map((r) => r.double), [false, true, false, false]);
+    assert.ok(gained[1].points > 1900 && gained[1].points <= 2000, String(gained[1].points));
+    assert.strictEqual(gained[1].points % 2, 0);
+    for (const n of [0, 2, 3]) assert.ok(gained[n].points > 950 && gained[n].points <= 1000);
+    assert.deepStrictEqual(seenQuestions.map((q) => q.double), [false, true, false, false]);
+  });
+  const served = await fetch(url + seenQuestions[0].image);
+  check('players get the uploaded picture, a linked picture, or none', async () => {});
+  assert.match(seenQuestions[0].image, /^\/img\/\d{6}\/[0-9a-f]{18}$/);
+  assert.strictEqual(served.status, 200);
+  assert.strictEqual(served.headers.get('content-type'), 'image/png');
+  assert.strictEqual(Buffer.from(await served.arrayBuffer()).length, png.length);
+  assert.strictEqual(seenQuestions[2].image, 'https://example.org/pic.gif');
+  assert.strictEqual(seenQuestions[1].image, null);
+  assert.strictEqual((await fetch(`${url}/img/${off.pin}/000000000000000000`)).status, 404);
 
   for (const p of players) p.socket.close();
   solo.close();

@@ -4,8 +4,17 @@ A live multiplayer quiz game for the classroom. You share the **host screen** on
 Google Meet; students join on their phones or laptops with a **game PIN**, a
 nickname and a cute avatar, then race to tap the right answer.
 
-- Host screen: `/host`
-- Players join at: `/`
+**Live game:**
+
+- Host screen (teacher): <https://mctaba-blitz.onrender.com/host>
+- Players join at: <https://mctaba-blitz.onrender.com>
+
+The live link runs on Render's free plan. It sleeps after about 15 minutes with
+no visitors and takes up to a minute to wake, so open the host screen a few
+minutes before class. Every push to `main` redeploys it and ends any game in
+progress, so don't push during a class.
+
+When you run it yourself, the host screen is at `/host` and players join at `/`.
 
 Everything lives in the server's memory. There are no accounts, no emails and no
 tracking. The game only ever knows a nickname, an avatar and the answers, and

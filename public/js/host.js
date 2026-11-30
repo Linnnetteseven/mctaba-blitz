@@ -9,7 +9,7 @@
   var playersBtn = document.getElementById('playersBtn');
   var muteBtn = document.getElementById('muteBtn');
   var endBtn = document.getElementById('endBtn');
-  document.getElementById('brand').innerHTML = MB.BOLT + ' Mctaba <b>Blitz</b>';
+  document.getElementById('brand').innerHTML = MB.BOLT + ' <span class="brand-first">Mctaba </span><b>Blitz</b>';
 
   var quiz = normalise(store.get('quiz'));
   var streakBonus = store.get('streak') !== false;
@@ -606,8 +606,8 @@
 
     joinLine.hidden = s.phase === 'lobby';
     joinLine.textContent = '';
-    joinLine.appendChild(document.createTextNode('Join at ' + location.host + '  ·  PIN '));
-    joinLine.appendChild(el('b', { text: s.pin.slice(0, 3) + ' ' + s.pin.slice(3) }));
+    joinLine.appendChild(el('span', { class: 'addr', text: 'Join at ' + location.host }));
+    joinLine.appendChild(el('span', { class: 'pin-part' }, 'PIN ', el('b', { text: s.pin.slice(0, 3) + ' ' + s.pin.slice(3) })));
     playersBtn.hidden = endBtn.hidden = false;
     playersBtn.textContent = '👥 ' + s.players.length;
     if (document.getElementById('playersModal')) playersModal();
@@ -655,7 +655,9 @@
   // ---------- top bar ----------
 
   function paintMute() {
-    muteBtn.textContent = Sound.muted ? '🔇 Sound off' : '🔊 Sound on';
+    muteBtn.textContent = Sound.muted ? '🔇' : '🔊';
+    muteBtn.appendChild(el('span', { class: 'lbl', text: Sound.muted ? ' Sound off' : ' Sound on' }));
+    muteBtn.title = Sound.muted ? 'Sound is off' : 'Sound is on';
     muteBtn.setAttribute('aria-pressed', String(Sound.muted));
   }
   muteBtn.addEventListener('click', function () { Sound.setMuted(!Sound.muted); paintMute(); if (!Sound.muted) Sound.join(); });

@@ -145,6 +145,7 @@ a { color: var(--sun); }
    ===================================================================== */
 
 body.player { display: flex; flex-direction: column; }
+.p-top .brand { flex: none; }
 .p-top {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 10px 16px;
@@ -156,7 +157,8 @@ body.player { display: flex; flex-direction: column; }
   font-weight: 800; font-size: .85em;
 }
 .me-chip .avatar { width: 34px; height: 34px; }
-.me-chip .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-chip .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-chip .avatar, .me-chip .score { flex: none; }
 .me-chip .score { color: var(--sun); font-family: var(--head); }
 
 .p-main {
@@ -243,10 +245,16 @@ body.host { font-size: clamp(16px, 1.25vw, 24px); display: flex; flex-direction:
   display: flex; align-items: center; gap: 1em;
   padding: .6em 1.4em;
 }
-.h-top .brand { font-size: 1.6em; }
-.h-top .spacer { flex: 1; }
-.h-join { font-weight: 800; color: var(--soft); }
+.h-top .brand { font-size: 1.6em; flex: none; }
+.h-top .spacer { flex: 1 0 0; }
+.h-top .ghost { flex: none; white-space: nowrap; }
+.h-join { display: flex; align-items: baseline; gap: .8em; min-width: 0; font-weight: 800; color: var(--soft); white-space: nowrap; }
+.h-join .addr { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.h-join .pin-part { flex: none; }
 .h-join b { color: #fff; font-family: var(--head); letter-spacing: .08em; font-size: 1.25em; }
+@media (max-width: 1150px) { .h-top { gap: .6em; padding: .6em 1em; } .h-top .lbl { display: none; } }
+@media (max-width: 800px) { .h-join .addr { display: none; } .h-top .brand { font-size: 1.3em; } }
+@media (max-width: 520px) { .h-top .brand .brand-first { display: none; } }
 .h-main { flex: 1; display: flex; flex-direction: column; padding: .4em 1.6em 1.4em; min-height: 0; }
 
 /* setup */
@@ -442,5 +450,5 @@ table.res tr:nth-child(even) td { background: rgba(255, 255, 255, .04); }
 /* small phones: keep room for the player's name */
 @media (max-width: 400px) {
   .p-top { font-size: 1em; padding: 8px 12px; }
-  .p-top .brand .m { display: none; }
+  .p-top .brand .brand-first { display: none; }
 }

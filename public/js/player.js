@@ -7,7 +7,7 @@
   var app = document.getElementById('app');
   var meChip = document.getElementById('me');
   var offline = document.getElementById('offline');
-  document.getElementById('brand').innerHTML = MB.BOLT + ' <span class="m">Mctaba </span><b>Blitz</b>';
+  document.getElementById('brand').innerHTML = MB.BOLT + ' <span class="brand-first">Mctaba </span><b>Blitz</b>';
 
   var session = store.get('player'); // { pin, playerId, token }
   var state = null; // latest game state from the server
